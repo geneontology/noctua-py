@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Python 3.10 or later
+- Python 3.11 or later (tested on 3.11–3.14)
 - Optional: Chrome or Firefox browser (for screenshot automation)
 
 ## Installing with pip
