@@ -1434,8 +1434,7 @@ def search_annotations(
         typer.echo("BIOENTITY\tLABEL\tGO_TERM\tGO_NAME\tASPECT\tEVIDENCE\tREFERENCE\tWITH\tQUALIFIER\tTAXON\tASSIGNED_BY\tDATE")
 
         for result in results:
-            # Handle WITH field from annotation_extension or gene_product_form_id
-            with_field = result.gene_product_form_id or "-"
+            with_field = result.evidence_with or "-"
             reference = result.reference or "-"
             qualifier = result.qualifier or "-"
 
@@ -1491,7 +1490,7 @@ def bioentity_annotations(
         typer.echo("GO_TERM\tGO_NAME\tASPECT\tEVIDENCE\tREFERENCE\tWITH\tQUALIFIER\tASSIGNED_BY\tDATE")
 
         for result in results:
-            with_field = result.gene_product_form_id or "-"
+            with_field = result.evidence_with or "-"
             reference = result.reference or "-"
             qualifier = result.qualifier or "-"
 
@@ -1544,7 +1543,7 @@ def term_bioentities(
         typer.echo("BIOENTITY\tLABEL\tNAME\tEVIDENCE\tREFERENCE\tWITH\tQUALIFIER\tTAXON\tASSIGNED_BY\tDATE")
 
         for result in results:
-            with_field = result.gene_product_form_id or "-"
+            with_field = result.evidence_with or "-"
             reference = result.reference or "-"
             qualifier = result.qualifier or "-"
 
