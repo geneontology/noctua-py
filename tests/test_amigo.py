@@ -465,6 +465,7 @@ class TestDataclasses:
         assert result.qualifier == "NOT"
         assert result.annotation_extension == "occurs_in(CL:0000169)"
         assert result.gene_product_form_id == "UniProtKB:P67890"
+        assert result.evidence_with == ""
 
 
 @pytest.mark.parametrize("text,taxon,expected_query_parts", [

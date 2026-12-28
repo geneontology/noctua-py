@@ -53,6 +53,14 @@ class AnnotationResult:
     annotation_extension: str
     gene_product_form_id: str
     raw: Dict[str, Any]  # Full Solr document
+    evidence_with: str = ""  # GAF column 8, not gene product form (column 17)
+
+
+def _format_evidence_with(value: str | List[str] | None) -> str:
+    """Format GOlr With/From values, preserving order and existing separators."""
+    if isinstance(value, list):
+        return "|".join(value)
+    return value or ""
 
 
 class AmigoError(Exception):
@@ -308,7 +316,7 @@ class AmigoClient:
             "fl": ("bioentity,bioentity_label,bioentity_name,annotation_class,"
                    "annotation_class_label,aspect,evidence_type,evidence,evidence_label,"
                    "taxon,taxon_label,assigned_by,date,reference,qualifier,"
-                   "annotation_extension,gene_product_form_id")
+                   "annotation_extension,gene_product_form_id,evidence_with")
         }
 
         response = self._query(params)
@@ -333,6 +341,7 @@ class AmigoClient:
                 qualifier=doc.get("qualifier", ""),
                 annotation_extension=doc.get("annotation_extension", ""),
                 gene_product_form_id=doc.get("gene_product_form_id", ""),
+                evidence_with=_format_evidence_with(doc.get("evidence_with")),
                 raw=doc
             )
             for doc in docs
@@ -413,7 +422,7 @@ class AmigoClient:
                 "fl": ("bioentity,bioentity_label,bioentity_name,annotation_class,"
                        "annotation_class_label,aspect,evidence_type,evidence,evidence_label,"
                        "taxon,taxon_label,assigned_by,date,reference,qualifier,"
-                       "annotation_extension,gene_product_form_id")
+                       "annotation_extension,gene_product_form_id,evidence_with")
             }
 
             response = self._query(params)
@@ -438,6 +447,7 @@ class AmigoClient:
                     qualifier=doc.get("qualifier", ""),
                     annotation_extension=doc.get("annotation_extension", ""),
                     gene_product_form_id=doc.get("gene_product_form_id", ""),
+                    evidence_with=_format_evidence_with(doc.get("evidence_with")),
                     raw=doc
                 )
                 for doc in docs
