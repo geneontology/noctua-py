@@ -109,3 +109,31 @@ def test_add_protein_complex_custom_class():
         )
 
     assert result.ok
+
+
+def test_component_role_sets_the_relation():
+    """Components are linked as active or accessory, never with 'has part'."""
+    client = BaristaClient(token="test-token", track_variables=False)
+    components = [
+        ProteinComplexComponent(entity_id="UniProtKB:P12345"),
+        ProteinComplexComponent(
+            entity_id="UniProtKB:P67890",
+            role="accessory",
+            evidence_type="ECO:0000314",
+            reference="PMID:12345678",
+        ),
+    ]
+    with patch.object(client, "m3_batch") as batch:
+        client.add_protein_complex("gomodel:test123", components)
+
+    predicates = [
+        r.arguments.predicate for r in batch.call_args.args[0] if r.entity == "edge"
+    ]
+    # the accessory link appears twice: the link itself, then its evidence
+    assert predicates == ["RO:0019005", "RO:0019006", "RO:0019006"]
+
+
+def test_component_role_rejects_other_values():
+    """Only 'active' and 'accessory' are roles."""
+    with pytest.raises(ValueError):
+        ProteinComplexComponent(entity_id="UniProtKB:P12345", role="part")

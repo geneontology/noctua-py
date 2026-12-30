@@ -1147,7 +1147,9 @@ class BaristaClient:
         # 2) add annotations to evidence individual
         values = [AnnotationValue(key="source", value=s) for s in sources]
         if with_from:
-            values.extend([AnnotationValue(key="with", value=w) for w in with_from])
+            # GO-CAM allows at most one "with" value per evidence individual;
+            # several ids are joined into that one value.
+            values.append(AnnotationValue(key="with", value=" | ".join(with_from)))
 
         reqs.append(
             AddIndividualAnnotationRequest(
@@ -1396,7 +1398,8 @@ class BaristaClient:
         """Add a protein complex with its components.
 
         This is a higher-level method that creates a protein-containing complex
-        and links its components using 'has part' relationships.
+        and links each component with 'has active component' (RO:0019005) or
+        'has accessory component' (RO:0019006), according to its role.
 
         Args:
             model_id: The model ID
@@ -1407,7 +1410,7 @@ class BaristaClient:
 
         Returns:
             BaristaResponse - The complex individual is created first,
-                             then components are linked with 'has part' relationships
+                             then components are linked according to their role
 
         Examples:
             >>> from noctua.models import ProteinComplexComponent
@@ -1446,13 +1449,17 @@ class BaristaClient:
         )
 
         # 2. Create individuals for each component and link them
-        has_part_predicate = "BFO:0000051"  # has part
+        role_predicates = {
+            "active": "RO:0019005",  # has active component
+            "accessory": "RO:0019006",  # has accessory component
+        }
 
         for i, component in enumerate(components):
             entity_id = component.entity_id
             label = component.label
             evidence_type = component.evidence_type
             reference = component.reference
+            component_predicate = role_predicates[component.role]
 
             # Create component individual
             component_var = f"component{i+1}"
@@ -1471,19 +1478,19 @@ class BaristaClient:
                 else:
                     requests.append(label_req)
 
-            # Link component to complex with 'has part'
+            # Link component to complex according to its role
             requests.append(
-                self.req_add_fact(model_id, assign_var, component_var, has_part_predicate)
+                self.req_add_fact(model_id, assign_var, component_var, component_predicate)
             )
 
-            # Add evidence to the 'has part' relationship if provided
+            # Add evidence to the component relationship if provided
             if evidence_type and reference:
                 requests.extend(
                     self.req_add_evidence_to_fact(
                         model_id,
                         assign_var,
                         component_var,
-                        has_part_predicate,
+                        component_predicate,
                         evidence_type,
                         [reference],
                         None

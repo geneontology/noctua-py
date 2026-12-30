@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import TYPE_CHECKING, Dict, List, Optional, Sequence
+from typing import Literal, TYPE_CHECKING, Dict, List, Optional, Sequence
 
 import typer
 import yaml
@@ -376,7 +376,7 @@ def add_fact_evidence(
     predicate: str = typer.Option(..., "-p", "--predicate", help="Predicate CURIE (e.g., RO:0002333)"),
     eco: str = typer.Option(..., "-e", "--eco", help="ECO evidence code (e.g., ECO:0000353)"),
     source: List[str] = typer.Option(..., "-r", "--source", help="One or more source CURIEs, e.g., PMID:...", rich_help_panel="Evidence"),
-    with_from: List[str] = typer.Option(None, "-w", "--with", help="Optional with/from CURIEs", rich_help_panel="Evidence"),
+    with_from: List[str] = typer.Option(None, "-w", "--with", help="Optional with/from CURIEs (repeat for several; joined into one value)", rich_help_panel="Evidence"),
     validate: Optional[List[str]] = typer.Option(None, "-V", "--validate", help="Expected types after operation"),
     session: Optional[str] = typer.Option(None, "-S", "--session", help="Session name for loading variables"),
     token: Optional[str] = typer.Option(None, envvar=BARISTA_TOKEN_ENV),
@@ -1145,10 +1145,30 @@ def _parse_component_spec(spec: str) -> Dict[str, Optional[str]]:
     return result
 
 
+def _parse_component_role(spec: str) -> Literal["active", "accessory"]:
+    """Read the role of a complex component from its specification string.
+
+    Examples:
+        >>> _parse_component_role("UniProtKB:P12345")
+        'active'
+        >>> _parse_component_role("UniProtKB:P12345|role=accessory")
+        'accessory'
+    """
+    for part in spec.split("|")[1:]:
+        key, _, value = part.partition("=")
+        if key.strip() == "role":
+            if value.strip() == "active":
+                return "active"
+            if value.strip() == "accessory":
+                return "accessory"
+            raise typer.BadParameter(f"role must be 'active' or 'accessory': {spec}")
+    return "active"
+
+
 @barista_app.command("add-protein-complex")
 def add_protein_complex(
     model: str = typer.Option(..., "-m", "--model", help="Target model id (e.g., gomodel:6796b94c00003233)"),
-    component: List[str] = typer.Option(..., "-c", "--component", help="Component spec: entity_id|label=X|evidence=Y|ref=Z (can be repeated)"),
+    component: List[str] = typer.Option(..., "-c", "--component", help="Component spec: entity_id|label=X|evidence=Y|ref=Z|role=active or accessory (can be repeated)"),
     complex_class: str = typer.Option("GO:0032991", "--class", help="Complex class CURIE (default: GO:0032991 protein-containing complex)"),
     assign_var: str = typer.Option("complex1", "--var", help="Variable name for the complex"),
     expected_label: Optional[str] = typer.Option(None, "--expected-label", help="Expected label for validation"),
@@ -1163,7 +1183,11 @@ def add_protein_complex(
     """Add a protein complex with its components.
 
     Components are specified using a pipe-delimited format:
-    entity_id|label=X|evidence=Y|ref=Z
+    entity_id|label=X|evidence=Y|ref=Z|role=R
+
+    role is 'active' (the default: the component carries out the complex's
+    activity) or 'accessory' (required for the activity, but does not carry it
+    out). If neither is known, leave the component out.
 
     Examples:
         # Simple components (just entity IDs)
@@ -1174,6 +1198,9 @@ def add_protein_complex(
 
         # With evidence
         --component "UniProtKB:P12345|label=Ras|evidence=ECO:0000314|ref=PMID:12345"
+
+        # An accessory component
+        --component "UniProtKB:P67890|role=accessory"
     """
     model = _normalize_model_id(model)
 
@@ -1181,6 +1208,7 @@ def add_protein_complex(
     components = []
     for spec in component:
         parsed = _parse_component_spec(spec)
+        role = _parse_component_role(spec)
         # Validate required entity_id
         if not parsed["entity_id"]:
             typer.echo(f"Error: Component specification missing entity_id: {spec}", err=True)
@@ -1189,7 +1217,8 @@ def add_protein_complex(
             entity_id=parsed["entity_id"],
             label=parsed["label"],
             evidence_type=parsed["evidence_type"],
-            reference=parsed["reference"]
+            reference=parsed["reference"],
+            role=role
         ))
 
     if dry_run:
@@ -1199,6 +1228,7 @@ def add_protein_complex(
         typer.echo(f"Components ({len(components)}):")
         for i, comp in enumerate(components, 1):
             typer.echo(f"  {i}. {comp.entity_id}")
+            typer.echo(f"     Role: {comp.role}")
             if comp.label:
                 typer.echo(f"     Label: {comp.label}")
             if comp.evidence_type:
