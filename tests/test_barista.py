@@ -742,3 +742,21 @@ def test_individual_annotation_with_validation() -> None:
     # Clean up
     cleanup_resp = client.delete_individual(MODEL_ID, individual_id)
     assert cleanup_resp.ok, f"Failed to clean up individual: {json.dumps(cleanup_resp.raw)[:400]}"
+
+
+def test_several_with_from_ids_are_one_value() -> None:
+    """GO-CAM allows one 'with' value per evidence, so ids are joined."""
+    from noctua.models import AddIndividualAnnotationRequest
+
+    reqs = BaristaClient.req_add_evidence_to_fact(
+        "gomodel:test123",
+        "a",
+        "b",
+        "RO:0002413",
+        "ECO:0000250",
+        ["GO_REF:0000024"],
+        ["PomBase:SPAC926.04c", "PomBase:SPAC4D7.10c"],
+    )
+    assert isinstance(reqs[1], AddIndividualAnnotationRequest)
+    withs = [v.value for v in reqs[1].arguments.values if v.key == "with"]
+    assert withs == ["PomBase:SPAC926.04c | PomBase:SPAC4D7.10c"]

@@ -73,14 +73,14 @@ class ProteinComplexComponent(BaseModel):
     Examples:
         >>> # Simple component with just entity ID
         >>> ProteinComplexComponent(entity_id="UniProtKB:P12345")
-        ProteinComplexComponent(entity_id='UniProtKB:P12345', label=None, evidence_type=None, reference=None)
+        ProteinComplexComponent(entity_id='UniProtKB:P12345', label=None, evidence_type=None, reference=None, role='active')
 
         >>> # Component with label
         >>> ProteinComplexComponent(
         ...     entity_id="UniProtKB:P12345",
         ...     label="Ras protein"
         ... )
-        ProteinComplexComponent(entity_id='UniProtKB:P12345', label='Ras protein', evidence_type=None, reference=None)
+        ProteinComplexComponent(entity_id='UniProtKB:P12345', label='Ras protein', evidence_type=None, reference=None, role='active')
 
         >>> # Component with evidence
         >>> ProteinComplexComponent(
@@ -89,12 +89,17 @@ class ProteinComplexComponent(BaseModel):
         ...     evidence_type="ECO:0000314",
         ...     reference="PMID:12345678"
         ... )
-        ProteinComplexComponent(entity_id='UniProtKB:P12345', label='Ras protein', evidence_type='ECO:0000314', reference='PMID:12345678')
+        ProteinComplexComponent(entity_id='UniProtKB:P12345', label='Ras protein', evidence_type='ECO:0000314', reference='PMID:12345678', role='active')
     """
     entity_id: CURIE = Field(..., description="Entity identifier (e.g., UniProtKB:P12345)")
     label: Optional[str] = Field(None, description="Human-readable label for the component")
     evidence_type: Optional[EvidenceCode] = Field(None, description="Evidence code (e.g., ECO:0000314)")
     reference: Optional[str] = Field(None, description="Reference CURIE (e.g., PMID:12345)")
+    role: Literal["active", "accessory"] = Field(
+        "active",
+        description="'active' if the component carries out the complex's activity, "
+        "'accessory' if it is only required for it",
+    )
 
 
 class EntitySetMember(BaseModel):
